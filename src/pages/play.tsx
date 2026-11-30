@@ -6,7 +6,6 @@ import CommonHead from "@/components/CommonHead";
 import GameGrid from "@/components/GameGrid";
 import Button from "@/components/Button";
 import Toggle from "@/components/Toggle";
-import Image from "next/image";
 import StatsModal from "@/components/StatsModal";
 
 import { Tooltip } from "react-tooltip";
@@ -17,8 +16,6 @@ import {
   faArrowRight,
   faArrowRotateRight,
   faChevronDown,
-  faCookie,
-  faCookieBite,
   faDeleteLeft,
   faMinus,
   faPlus,
@@ -352,51 +349,6 @@ export default function Play() {
       <div className="sticky top-2 z-30 flex w-full justify-end md:top-4">
         <div className="relative w-full">
           <div className="absolute right-2 flex flex-col items-end md:right-4">
-            {/* <div className="mb-2 rounded-md bg-neutral-100/70 px-4 py-2 text-center text-xs shadow-sm transition md:mb-4">
-              <div className="flex justify-end">
-                <a
-                  className="-mr-1.5 opacity-70 transition hover:opacity-80 hover:drop-shadow-md active:drop-shadow-none"
-                  href="https://jakeo.dev"
-                  target="_blank"
-                  rel="noopener"
-                >
-                  <img
-                    src="https://www.jakeo.dev/logos/jakeo-wordmark.png"
-                    className="w-11"
-                  />
-                </a>
-                <span className="mx-2 text-neutral-400">•</span>
-                <a
-                  className="group text-neutral-600 transition hover:text-blue-600"
-                  href="https://buymeacoffee.com/jakeorchanian"
-                  target="_blank"
-                  rel="noopener"
-                >
-                  <div className="mr-1 inline">
-                    <FontAwesomeIcon
-                      icon={faCookieBite}
-                      className="visible text-neutral-400 group-hover:invisible group-hover:w-0"
-                      aria-hidden
-                    />
-                    <FontAwesomeIcon
-                      icon={faCookie}
-                      className="invisible w-0 text-blue-500 group-hover:visible group-hover:w-auto"
-                      aria-hidden
-                    />
-                  </div>
-                  <span>Buy me a cookie</span>
-                </a>
-                <span className="mx-2 text-neutral-400">•</span>
-                <a
-                  className="group text-neutral-600 transition hover:text-blue-600"
-                  href="https://github.com/diannemcnamara/everydle"
-                  target="_blank"
-                  rel="noopener"
-                >
-                  <span>GitHub</span>
-                </a>
-              </div>
-            </div> */}
 
             <div className="flex gap-3 md:gap-4">
               <button
@@ -801,55 +753,21 @@ export default function Play() {
 
           <div className="flex justify-center text-xs">
             <a
-              className="-mr-1.5 transition hover:drop-shadow-md active:drop-shadow-none dark:drop-shadow-white/20"
-              href="https://jakeo.dev"
+              className="text-neutral-600 transition hover:text-blue-600 dark:text-neutral-400 dark:hover:text-blue-400"
+              href="https://github.com/jakeo-dev/everydle"
               target="_blank"
-              rel="noopener"
+              rel="noopener noreferrer"
             >
-              <Image
-                src="https://www.jakeo.dev/logos/jakeo-wordmark.png"
-                className="w-11 opacity-70 hover:opacity-80 dark:hidden"
-                alt="JakeO.dev logo"
-                width={764}
-                height={310}
-              />
-              <Image
-                src="https://www.jakeo.dev/logos/jakeo-wordmark-light.png"
-                className="hidden w-11 opacity-50 hover:opacity-90 dark:inline"
-                alt="JakeO.dev logo"
-                width={764}
-                height={310}
-              />
+              Forked from JakeO
             </a>
             <span className="mx-2 text-neutral-400">•</span>
             <a
-              className="group text-neutral-600 transition hover:text-blue-600 dark:text-neutral-400 dark:hover:text-blue-400"
-              href="https://buymeacoffee.com/jakeorchanian"
-              target="_blank"
-              rel="noopener"
-            >
-              <div className="mr-1 inline">
-                <FontAwesomeIcon
-                  icon={faCookieBite}
-                  className="visible text-neutral-400 group-hover:invisible group-hover:w-0 dark:text-neutral-600"
-                  aria-hidden
-                />
-                <FontAwesomeIcon
-                  icon={faCookie}
-                  className="invisible w-0 text-blue-500 group-hover:visible group-hover:w-auto"
-                  aria-hidden
-                />
-              </div>
-              <span>Buy me a cookie</span>
-            </a>
-            <span className="mx-2 text-neutral-400">•</span>
-            <a
-              className="group text-neutral-600 transition hover:text-blue-600 dark:text-neutral-400 dark:hover:text-blue-400"
+              className="text-neutral-600 transition hover:text-blue-600 dark:text-neutral-400 dark:hover:text-blue-400"
               href="https://github.com/diannemcnamara/everydle"
               target="_blank"
-              rel="noopener"
+              rel="noopener noreferrer"
             >
-              <span>GitHub</span>
+              GitHub
             </a>
           </div>
         </div>
