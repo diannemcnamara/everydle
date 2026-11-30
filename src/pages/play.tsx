@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 
 import CommonHead from "@/components/CommonHead";
 import GameGrid from "@/components/GameGrid";
