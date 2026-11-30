@@ -29,7 +29,7 @@ export default function StatsModal({
   const numSolvedGames = games.filter((game) => game.solved).length;
   const totalGames = games.length;
   const gamesSolvedPerGuess =
-    games.filter((game) => game.solved).length / guessedWords.length;
+    guessedWords.length ? numSolvedGames / guessedWords.length : 0;
   const wordEfficacies = new Map<string, number>(
     guessedWords.map((word) => [word, 0]),
   );
@@ -69,7 +69,7 @@ export default function StatsModal({
   }
 
   const averageGuessesUntilSolved =
-    solvedWordIndicesSum / solvedWordIndicesTotal;
+    solvedWordIndicesTotal ? solvedWordIndicesSum / solvedWordIndicesTotal : 0;
 
   return (
     <div
@@ -143,9 +143,9 @@ export default function StatsModal({
           </div>
           <div className="mt-1 flex h-36 items-end md:mt-1.5">
             <div className="-ml-3 flex h-full w-fit flex-col pr-1 text-right text-[0.65rem] text-neutral-500 md:text-xs">
-              <p className="flex-1">{Math.max(...wordEfficacies.values())}</p>
+              <p className="flex-1">{Math.max(1, ...wordEfficacies.values())}</p>
               <p className="flex-1">
-                {Math.floor(Math.max(...wordEfficacies.values()) / 2)}
+                {Math.floor(Math.max(1, ...wordEfficacies.values()) / 2)}
               </p>
               <p className="mt-auto justify-center">1</p>
             </div>
@@ -160,7 +160,7 @@ export default function StatsModal({
                 <div
                   className={`relative z-90 mt-auto ${(i + 1) % 2 === 0 ? "bg-neutral-400/80" : i % 4 === 0 ? "bg-green-600/70" : "bg-yellow-600/70"} `}
                   style={{
-                    height: `${(num / Math.max(...wordEfficacies.values())) * 100}%`,
+                    height: `${(num / Math.max(1, ...wordEfficacies.values())) * 100}%`,
                   }}
                 >
                   <div

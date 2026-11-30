@@ -5,7 +5,7 @@ export default function CommonHead(props: { children?: React.ReactNode }) {
     <Head>
       <meta charSet="UTF-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-      <title>Everydle - Play every Wordle at once</title>
+      <title>Everydle - 100 Wordles at a time</title>
 
       <meta
         name="keywords"
@@ -19,32 +19,24 @@ export default function CommonHead(props: { children?: React.ReactNode }) {
 
       <meta
         property="og:title"
-        content="Everydle - Play every Wordle at once"
+        content="Everydle - 100 Wordles at a time"
       />
       <meta
         property="og:description"
         content="Play every Wordle at the same time. For when Dordle, Quordle, Octordle, Sedecordle, Duotrigordle, and Sexaginta-quattordle aren't enough."
       />
       <meta name="theme-color" content="#00c951" />
-      <meta property="og:url" content="https://everydle.jakeo.dev" />
-      <meta
-        property="og:image"
-        content="https://jakeo.dev/images/everydle-ss-1.png"
-      />
+      <meta property="og:url" content="https://diannemcnamara.github.io/everydle/" />
 
       <meta
         name="twitter:title"
-        content="Everydle - Play every Wordle at once"
+        content="Everydle - 100 Wordles at a time"
       />
       <meta
         name="twitter:description"
         content="Play every Wordle at the same time. For when Dordle, Quordle, Octordle, Sedecordle, Duotrigordle, and Sexaginta-quattordle aren't enough."
       />
-      <meta name="twitter:url" content="https://everydle.jakeo.dev" />
-      <meta
-        name="twitter:image:src"
-        content="https://jakeo.dev/images/everydle-ss-1.png"
-      />
+      <meta name="twitter:url" content="https://diannemcnamara.github.io/everydle/" />
       <meta property="twitter:card" content="summary_large_image" />
 
       {props.children}

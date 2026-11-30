@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import CommonHead from "@/components/CommonHead";
 import GameGrid from "@/components/GameGrid";
@@ -25,109 +25,72 @@ import {
   faShareNodes,
 } from "@fortawesome/free-solid-svg-icons";
 
-import { compressToUTF16, decompressFromUTF16 } from "lz-string";
+import { useRouter } from "next/router";
+import { ROUND_SIZE, SAVE_KEY, parseBank, newCampaign, restoreCampaign, roundAnswers, nextCampaign, roundGames } from "@/campaign.mjs";
+import type { Campaign } from "@/campaign.mjs";
 
 import {
   getLetterColor,
-  removeDuplicates,
-  shuffle,
   createAlert,
   shareResults,
 } from "@/utility";
 
-import { Game, GuessedLetter } from "@/types";
+
 
 export default function Play() {
-  const [games, setGames] = useState<Game[]>([]);
-  const [answers, setAnswers] = useState<string[]>([]);
+  const { basePath } = useRouter();
+  const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [possibleGuesses, setPossibleGuesses] = useState<string[]>([]);
-
+  const [loadError, setLoadError] = useState("");
+  const [saveError, setSaveError] = useState(false);
   const [dataLoaded, setDataLoaded] = useState(false);
+  const [currentEnteredWord, setCurrentEnteredWord] = useState("");
+  const guessedWords = campaign?.guesses ?? [];
+  const answers = useMemo(() => campaign ? roundAnswers(campaign) : [], [campaign]);
+  const games = useMemo(() => campaign ? roundGames(campaign, getLetterColor) : [], [campaign]);
+  const solvedCount = games.filter(game => game.solved).length;
+  const roundComplete = games.length > 0 && solvedCount === games.length;
+  const totalSolved = (campaign?.offset ?? 0) + solvedCount;
+  const roundNumber = Math.floor((campaign?.offset ?? 0) / ROUND_SIZE) + 1;
+  const totalRounds = Math.ceil(possibleGuesses.length / ROUND_SIZE);
+  const campaignComplete = roundComplete && totalSolved === possibleGuesses.length;
 
-  useEffect(() => {
-    const fetchAnswers = async () => {
-      const res = await fetch("/answers.txt");
-      const text = await res.text();
-
-      const lines = text
-        .split("\n")
-        .map((line) => line.trim())
-        .filter((line) => line !== "");
-
-      setAnswers(lines);
-
-      if (typeof localStorage.getItem("games") !== "string") {
-        // if games are NOT saved at all, set games to shuffled gameArray
-        const gameArray: Game[] = lines.map((answer) => ({
-          solved: false,
-          answer: answer,
-          guessedLetters: [],
-        }));
-
-        setGames(shuffle(gameArray));
-      } else {
-        setGames(
-          localStorage.getItem("games")?.startsWith("[")
-            ? JSON.parse(localStorage.getItem("games") || "[]") // if games are saved in plain text format, parse them
-            : JSON.parse(
-                decompressFromUTF16(localStorage.getItem("games") || "[]"), // if games are saved in compressed format, decompress & then parse them
-              ),
-        );
-      }
-    };
-
-    const fetchGuesses = async () => {
-      const res = await fetch("/guesses.txt");
-      const text = await res.text();
-
-      const guessesArray = text
-        .split("\n")
-        .map((line) => line.trim())
-        .filter((line) => line !== "");
-
-      setPossibleGuesses(guessesArray);
-    };
-
-    const loadData = async () => {
-      await fetchAnswers(); // fetch answers.txt
-      await fetchGuesses(); // fetch possible guesses.txt & set possibleGuesses to guessesArray
-
-      setDataLoaded(true); // set data load to true after possibleGuesses and gameArray are set
-    };
-
-    loadData();
-  }, []);
-
-  const [guessedWords, setGuessedWords] = useState<string[]>([]);
-  const [currentEnteredWord, setCurrentEnteredWord] = useState<string>("");
-
-  useEffect(() => {
-    // after data is loaded, set guessedWords to whats saved in local storage (EXCEPT the last word)
-    // set current word to the last entered word in guessed words in local storage
-    if (!dataLoaded) return;
-
-    const currentGuessedWords = JSON.parse(
-      localStorage.getItem("guessedWords") || '[""]',
-    );
-    const lastCurrentGuessedWord = currentGuessedWords.pop();
-
-    setGuessedWords(currentGuessedWords);
-    setCurrentEnteredWord(lastCurrentGuessedWord);
-  }, [dataLoaded]);
-
-  useEffect(() => {
-    // make sure the currentEnteredWord is the one thats last in the local storage
-    // if it is, simulate pressing enter to add this last word to guessedWords and make sure a bunch of other stuff is done
-    if (
-      currentEnteredWord ==
-        JSON.parse(localStorage.getItem("guessedWords") || '[""]')[
-          guessedWords.length
-        ] &&
-      currentEnteredWord.length == 5
-    ) {
-      handleEnterPress(currentEnteredWord);
+  function saveCampaign(next: Campaign) {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(next));
+      setSaveError(false);
+    } catch {
+      setSaveError(true);
     }
-  }, [currentEnteredWord]);
+    setCampaign(next);
+  }
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        const response = await fetch(basePath + "/guesses.txt");
+        if (!response.ok) throw new Error("Word bank unavailable.");
+        const bank = parseBank(await response.text());
+        if (bank.length === 0) throw new Error("Empty word bank.");
+        if (!active) return;
+        let saved: string | null = null;
+        try { saved = localStorage.getItem(SAVE_KEY); } catch { setSaveError(true); }
+        const restored = restoreCampaign(saved, bank);
+        setPossibleGuesses(bank);
+        if (saved && !restored) {
+          setLoadError("Your saved campaign is invalid. Reset it to start again.");
+          return;
+        }
+        saveCampaign(restored ?? newCampaign(bank));
+        setDataLoaded(true);
+      } catch {
+        if (active) setLoadError("Could not load the word bank. Reload to try again.");
+      }
+    }
+    void load();
+    return () => { active = false; };
+  }, [basePath]);
 
   const [size, setSize] = useState<number>(2);
   const [typeInKeyboard, setTypeInKeyboard] = useState<boolean>(false);
@@ -162,8 +125,9 @@ export default function Play() {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (!dataLoaded || roundComplete || event.ctrlKey || event.metaKey || event.altKey || (event.target instanceof HTMLElement && (["INPUT","TEXTAREA"].includes(event.target.tagName) || (event.target.tagName === "BUTTON" && event.key === "Enter")))) return;
       if (event.key.length === 1 && event.key.match(/[a-zA-Z]/)) {
-        localStorage.setItem("tooltipSeen", "true");
+        localStorage.setItem("everydle100:tooltipSeen", "true");
         setTooltipSeen(true);
 
         if (guessedWords.length < MAX_GUESSES) {
@@ -187,127 +151,47 @@ export default function Play() {
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [currentEnteredWord]);
+  });
 
   /* handle submitting entered word */
 
   function handleEnterPress(word: string) {
-    if (word.length != 5) {
+    if (!campaign || roundComplete) return;
+    if (word.length !== 5) {
       createAlert("Entered word must be five letters long", "red", "short");
-    } else if (!possibleGuesses.includes(word)) {
-      createAlert("Entered word is not in word list", "red", "short");
-    } else if (guessedWords.includes(word)) {
-      createAlert("Entered word has already been guessed", "red", "short");
-    } else {
-      /* const updatedGuessedWords = (prev: string[]) => {
-          if (prev.length == MAX_GUESSES - 1) {
-            setAnswersVisible(true);
-            createAlert("Better luck next time! All answers are now visible.", "neutral");
-          }
-          if (prev.length < MAX_GUESSES) {
-            return [...prev, word];
-          }
-          return prev;
-        };
-        setGuessedWords(updatedGuessedWords); */
-
-      const updatedGuessedWords = [...guessedWords, word];
-      if (updatedGuessedWords.length >= MAX_GUESSES) {
-        setAnswersVisible(true);
-        createAlert(
-          "Better luck next time! All answers are now visible.",
-          "neutral",
-          "short",
-        );
-      }
-      if (updatedGuessedWords.length <= MAX_GUESSES) {
-        setGuessedWords(updatedGuessedWords);
-        localStorage.setItem(
-          "guessedWords",
-          JSON.stringify(updatedGuessedWords),
-        );
-
-        setGames((prevGames) => {
-          const newGames = [...prevGames];
-
-          for (let i = 0; i < newGames.length; i++) {
-            const game = newGames[i];
-            if (game.solved) continue;
-            const updatedGuessedLetters: GuessedLetter[] = [];
-
-            // if the game is solved, dont add letters that have been guessed after it was solved
-            const solvedWordIndex = updatedGuessedWords.indexOf(game.answer);
-            const guessedWordsLimit =
-              solvedWordIndex == -1
-                ? updatedGuessedWords.length
-                : solvedWordIndex + 1;
-
-            // add each guessed letter (up until the solved word if the game is solved)
-            for (let j = 0; j < guessedWordsLimit; j++) {
-              const word = updatedGuessedWords[j];
-
-              for (let k = 0; k < word.length; k++) {
-                const char = word[k];
-                const color = getLetterColor(word, char, k, game.answer);
-
-                updatedGuessedLetters.push({
-                  char: char,
-                  pos: color === "green" ? k : color === "yellow" ? -1 : -2,
-                  setPos: k,
-                });
-              }
-            }
-
-            const finalLetters: GuessedLetter[] = [];
-
-            for (let l = 0; l < updatedGuessedLetters.length; l++) {
-              const current = updatedGuessedLetters[l];
-
-              // if character is already in finalLetters
-              const existingIndex = finalLetters.findIndex(
-                (g) => g.char === current.char && g.setPos === current.setPos,
-              );
-
-              if (existingIndex === -1) {
-                // add to finalLetters if not already there
-                finalLetters.push(current);
-              } else if (
-                current.pos >= 0 &&
-                finalLetters[existingIndex].pos === -1
-              ) {
-                finalLetters[existingIndex] = current;
-              }
-            }
-
-            game.guessedLetters = removeDuplicates(finalLetters);
-
-            // set solved to true entered answer or all green letters complete the answer
-            if (
-              word === game.answer ||
-              game.guessedLetters.filter((letter) => letter.pos >= 0).length ===
-                5
-            )
-              game.solved = true;
-          }
-
-          // check if all are solved
-          const solvedCount = newGames.filter((g) => g.solved).length;
-          if (solvedCount >= newGames.length) {
-            setStatsModalTitle("Congratulations!");
-            setStatsModalSubtitle(
-              "You solved every Wordle! See and share your results below.",
-            );
-            setStatsModalVisible(true);
-          }
-
-          return newGames;
-        });
-
-        localStorage.setItem("games", compressToUTF16(JSON.stringify(games)));
-      }
-
-      setCurrentEnteredWord("");
+      return;
     }
+    if (!possibleGuesses.includes(word)) {
+      createAlert("Entered word is not in word list", "red", "short");
+      return;
+    }
+    if (campaign.guesses.includes(word)) {
+      createAlert("Entered word has already been guessed", "red", "short");
+      return;
+    }
+    const next = { ...campaign, guesses: [...campaign.guesses, word] };
+    const finished = roundGames(next, getLetterColor).every(game => game.solved);
+    saveCampaign(next);
+    setCurrentEnteredWord("");
+    if (finished) {
+      const final = next.offset + games.length === possibleGuesses.length;
+      setStatsModalTitle(final ? "Campaign complete!" : "Round complete!");
+      setStatsModalSubtitle(final ? "You solved every word in the bank." : "Close these statistics and choose Next round to continue.");
+      setStatsModalVisible(true);
+    }
+  }
+
+  function advanceRound() {
+    if (!campaign || !roundComplete) return;
+    const next = nextCampaign(campaign);
+    if (!next) return;
+    saveCampaign(next);
+    setCurrentEnteredWord("");
+    setAnswersVisible(false);
+    setStatsModalVisible(false);
+    setStatsModalTitle("Statistics");
+    setStatsModalSubtitle("");
+    window.scrollTo(0, 0);
   }
 
   /* options */
@@ -348,7 +232,7 @@ export default function Play() {
       showKeyboard,
       useDark,
     };
-    localStorage.setItem("options", JSON.stringify(options));
+    localStorage.setItem("everydle100:options", JSON.stringify(options));
   }, [
     size,
     compactMode,
@@ -363,7 +247,7 @@ export default function Play() {
   useEffect(() => {
     if (!dataLoaded) return;
 
-    const options = localStorage.getItem("options");
+    const options = localStorage.getItem("everydle100:options");
 
     if (options && JSON.parse(options).size) {
       setSize(Number(JSON.parse(options).size));
@@ -413,10 +297,10 @@ export default function Play() {
       setUseDark(false);
     }
 
-    const storedTooltipSeen = localStorage.getItem("tooltipSeen") === "true";
+    const storedTooltipSeen = localStorage.getItem("everydle100:tooltipSeen") === "true";
     setTooltipSeen(storedTooltipSeen);
     if (!storedTooltipSeen) {
-      localStorage.setItem("tooltipSeen", "true");
+      localStorage.setItem("everydle100:tooltipSeen", "true");
     }
   }, [dataLoaded]);
 
@@ -459,8 +343,9 @@ export default function Play() {
         } absolute top-1/2 left-1/2 z-90 -translate-x-1/2 -translate-y-1/2 transform rounded-xl bg-linear-to-br from-yellow-50/80 to-green-50/80 px-6 py-4 shadow-md transition dark:shadow-white/10`}
       >
         <p className="text-center text-xl font-medium text-neutral-700">
-          Loading several thousand games of Wordle...
+          {loadError || "Loading your round of Wordle..."}
         </p>
+        {loadError && possibleGuesses.length > 0 && <button className="mt-3 rounded bg-neutral-800 px-4 py-2 text-white" onClick={() => { if (confirm("Erase the invalid save and start again?")) { saveCampaign(newCampaign(possibleGuesses)); setLoadError(""); setDataLoaded(true); } }}>Reset saved campaign</button>}
       </div>
 
       {/* options button floater */}
@@ -504,7 +389,7 @@ export default function Play() {
                 <span className="mx-2 text-neutral-400">•</span>
                 <a
                   className="group text-neutral-600 transition hover:text-blue-600"
-                  href="https://github.com/jakeo-dev/everydle"
+                  href="https://github.com/diannemcnamara/everydle"
                   target="_blank"
                   rel="noopener"
                 >
@@ -585,12 +470,12 @@ export default function Play() {
                 state={useDark}
                 setState={setUseDark}
                 onClick={() => {
-                  if (localStorage.getItem("theme") === "dark") {
+                  if (localStorage.getItem("everydle100:theme") === "dark") {
                     document.documentElement.classList.remove("dark");
-                    localStorage.setItem("theme", "light");
+                    localStorage.setItem("everydle100:theme", "light");
                   } else {
                     document.documentElement.classList.add("dark");
-                    localStorage.setItem("theme", "dark");
+                    localStorage.setItem("everydle100:theme", "dark");
                   }
                 }}
                 text="Switch theme"
@@ -646,14 +531,19 @@ export default function Play() {
                       confirm(
                         `You've already solved ${
                           games.filter((game) => game.solved).length
-                        } words. Are you sure you want to restart?`,
+                        } words in this round. Restarting erases all campaign progress. Continue?`,
                       )
                     ) {
                       setAnswersVisible(false);
 
-                      localStorage.removeItem("games");
-                      localStorage.removeItem("guessedWords");
-                      location.reload();
+                      if (possibleGuesses.length) {
+                        saveCampaign(newCampaign(possibleGuesses));
+                        setCurrentEnteredWord("");
+                        setStatsModalVisible(false);
+                        setStatsModalTitle("Statistics");
+                        setStatsModalSubtitle("");
+                        setShowOptions(false);
+                      }
                     }
                   }}
                   aria-labelledby="restartLabel"
@@ -668,7 +558,7 @@ export default function Play() {
                   className="cursor-default pl-2 text-sm dark:text-neutral-200"
                   id="restartLabel"
                 >
-                  Restart all games
+                  Restart entire campaign
                 </label>
               </div>
             </div>
@@ -700,6 +590,8 @@ export default function Play() {
                   Wordles solved
                 </span>
               </div>
+              <p className="mt-1 text-xs">Round {roundNumber}/{totalRounds || "…"} · {totalSolved.toLocaleString()} total</p>
+              {roundComplete && !campaignComplete && <button onClick={advanceRound} className="mt-2 rounded-md bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white dark:bg-neutral-100 dark:text-black">Next round</button>}
 
               <div className="mt-1 flex items-center gap-1 md:gap-2">
                 {/* words solved progress bar */}
@@ -715,7 +607,7 @@ export default function Play() {
                             : "from-neutral-400/70 to-neutral-600/70 dark:from-neutral-600/70 dark:to-neutral-400/70"
                         } `}
                         style={{
-                          width: `${(games.filter((game) => game.solved).length / games.length) * 100}%`,
+                          width: `${(games.length ? solvedCount / games.length : 0) * 100}%`,
                         }}
                       />
                     </div>
@@ -756,7 +648,7 @@ export default function Play() {
       <div className="px-8 pt-40 pb-16 md:pt-16">
         <div className="mb-12 flex items-center justify-center gap-4 md:mb-16 md:gap-5">
           <Image
-            src="/everydle.png"
+            src={`${basePath}/everydle.png`}
             alt="Everydle logo"
             width="100"
             height="100"
@@ -767,7 +659,15 @@ export default function Play() {
           </h1>
         </div>
 
+        <div className="mx-auto mb-6 max-w-md rounded-lg bg-neutral-100/60 px-4 py-3 text-center dark:bg-neutral-800/60">
+          <p className="font-semibold">Round {roundNumber} of {totalRounds || "…"} · {games.length} boards</p>
+          <p className="mt-1 text-sm">{totalSolved.toLocaleString()} of {possibleGuesses.length.toLocaleString()} words solved overall</p>
+          {saveError && <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-300">Browser storage is unavailable. Progress may be lost on reload.</p>}
+          {campaignComplete && <p className="mt-2 font-semibold text-green-700 dark:text-green-300">All words solved!</p>}
+          {roundComplete && !campaignComplete && <button onClick={advanceRound} className="mt-3 rounded-lg bg-neutral-900 px-5 py-2 font-medium text-white dark:bg-neutral-100 dark:text-black">Next round</button>}
+        </div>
         <GameGrid
+          key={`${campaign?.order[0] ?? "loading"}:${campaign?.offset ?? 0}`}
           games={games}
           answers={answers}
           guessedWords={guessedWords}
@@ -782,7 +682,7 @@ export default function Play() {
         />
 
         <p className="text-black/50 dark:text-white/50">
-          {`yeah that's all the wordles`}
+          {campaignComplete ? "You completed the word bank." : "That’s all the boards in this round."}
         </p>
       </div>
 
@@ -808,7 +708,7 @@ export default function Play() {
                     <Button
                       key={i}
                       onClick={() => {
-                        localStorage.setItem("tooltipSeen", "true");
+                        localStorage.setItem("everydle100:tooltipSeen", "true");
                         setTooltipSeen(true);
 
                         setCurrentEnteredWord((prev) => {
@@ -830,7 +730,7 @@ export default function Play() {
                     <Button
                       key={i}
                       onClick={() => {
-                        localStorage.setItem("tooltipSeen", "true");
+                        localStorage.setItem("everydle100:tooltipSeen", "true");
                         setTooltipSeen(true);
 
                         setCurrentEnteredWord((prev) => {
@@ -854,7 +754,7 @@ export default function Play() {
                     <Button
                       key={i}
                       onClick={() => {
-                        localStorage.setItem("tooltipSeen", "true");
+                        localStorage.setItem("everydle100:tooltipSeen", "true");
                         setTooltipSeen(true);
 
                         setCurrentEnteredWord((prev) => {
@@ -945,7 +845,7 @@ export default function Play() {
             <span className="mx-2 text-neutral-400">•</span>
             <a
               className="group text-neutral-600 transition hover:text-blue-600 dark:text-neutral-400 dark:hover:text-blue-400"
-              href="https://github.com/jakeo-dev/everydle"
+              href="https://github.com/diannemcnamara/everydle"
               target="_blank"
               rel="noopener"
             >

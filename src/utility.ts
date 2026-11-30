@@ -211,7 +211,7 @@ export function shareResults(
   wordEfficacies?: Map<string, number>,
 ) {
   const text =
-    `Everydle ${numSolvedGames}/${numGuessedWords} \nhttps://everydle.jakeo.dev\n` +
+    `Everydle ${numSolvedGames}/${totalGames} solved in ${numGuessedWords} guesses \n${window.location.origin}${window.location.pathname}\n` +
     (wordEfficacies
       ? Array.from(wordEfficacies.values())
           .map((num) =>

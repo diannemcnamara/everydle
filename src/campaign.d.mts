@@ -1,0 +1,10 @@
+import type { Game } from "./types";
+export type Campaign = { order: string[]; offset: number; guesses: string[] };
+export const ROUND_SIZE: number;
+export const SAVE_KEY: string;
+export function parseBank(text: string): string[];
+export function newCampaign(bank: string[], random?: () => number): Campaign;
+export function restoreCampaign(raw: string | null, bank: string[]): Campaign | null;
+export function roundAnswers(campaign: Campaign): string[];
+export function nextCampaign(campaign: Campaign): Campaign | null;
+export function roundGames(campaign: Campaign, getLetterColor: (word: string, char: string, position: number, answer: string) => string): Game[];

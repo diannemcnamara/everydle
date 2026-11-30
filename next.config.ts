@@ -1,18 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   reactStrictMode: true,
-  images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "www.jakeo.dev",
-        port: "",
-        pathname: "/logos/**",
-      },
-    ],
-  },
+  output: "export",
+  basePath: process.env.NEXT_PUBLIC_BASE_PATH ?? "/everydle",
+  trailingSlash: true,
+  images: { unoptimized: true },
 };
 
 export default nextConfig;

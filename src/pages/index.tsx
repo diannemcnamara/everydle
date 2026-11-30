@@ -2,6 +2,7 @@
 
 import CommonHead from "@/components/CommonHead";
 import Link from "next/link";
+import { useRouter } from "next/router";
 import Image from "next/image";
 import Footer from "@/components/Footer";
 
@@ -9,6 +10,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCookie, faCookieBite } from "@fortawesome/free-solid-svg-icons";
 
 export default function Landing() {
+  const { basePath } = useRouter();
   return (
     <>
       <CommonHead />
@@ -16,7 +18,7 @@ export default function Landing() {
       <div className="flex h-screen items-center justify-center px-8">
         <div>
           <Image
-            src="/everydle.png"
+            src={`${basePath}/everydle.png`}
             alt="Everydle logo"
             width="100"
             height="100"
@@ -27,7 +29,7 @@ export default function Landing() {
             Everydle
           </h1>
           <h2 className="mt-4 text-lg font-medium text-pretty text-neutral-700 md:text-2xl dark:text-neutral-300">
-            The unoriginal 5-letter word-guessing game
+            Solve 100 Wordles at a time. Play through all 14,855 words.
           </h2>
           {/* <h3 className="mt-2 text-base font-medium text-pretty text-neutral-700 italic md:text-lg">
             {subtitle}
@@ -86,7 +88,7 @@ export default function Landing() {
             <span className="mx-2 text-neutral-400">•</span>
             <a
               className="group text-neutral-600 transition hover:text-blue-600 dark:text-neutral-400 dark:hover:text-blue-400"
-              href="https://github.com/jakeo-dev/everydle"
+              href="https://github.com/diannemcnamara/everydle"
               target="_blank"
               rel="noopener"
             >
