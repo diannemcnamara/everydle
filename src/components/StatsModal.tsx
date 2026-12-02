@@ -55,7 +55,7 @@ export default function StatsModal({
           greenLetters.add(j);
       }
 
-      if (greenLetters.size >= 5) {
+      if (greenLetters.size >= games[g].answer.length) {
         solvedWordIndicesSum += i + 1;
         solvedWordIndicesTotal++;
         wordEfficacies.set(

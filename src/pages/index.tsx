@@ -25,15 +25,16 @@ export default function Landing() {
             Everydle
           </h1>
           <h2 className="mt-4 text-lg font-medium text-pretty text-neutral-700 md:text-2xl dark:text-neutral-300">
-            Solve 100 Wordles at a time. Play through all 14,855 words.
+            Solve 40 Wordles at a time. Choose four, five or six letters.
           </h2>
 
           <Link
             className="mx-auto mt-8 block w-4/5 rounded-full bg-neutral-900 px-4 py-2 text-lg text-neutral-100 transition hover:bg-neutral-700 active:bg-neutral-800 md:w-2/3 md:py-3 md:text-xl dark:bg-neutral-100 dark:text-black dark:hover:bg-neutral-300 dark:active:bg-neutral-200"
-            href="/play"
+            href="/5/"
           >
-            Play
+            Play 5-letter Everydle
           </Link>
+          <div className="mt-4 flex flex-wrap justify-center gap-4 text-sm"><Link href="/4/">4-letter mode</Link><Link href="/6/">6-letter mode</Link></div>
 
           <div className="mt-8 flex items-center justify-center text-sm">
             <a

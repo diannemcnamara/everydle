@@ -5,7 +5,7 @@ export default function CommonHead(props: { children?: React.ReactNode }) {
     <Head>
       <meta charSet="UTF-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-      <title>Everydle - 100 Wordles at a time</title>
+      <title>Everydle - 40 Wordles at a time</title>
 
       <meta
         name="keywords"
@@ -19,7 +19,7 @@ export default function CommonHead(props: { children?: React.ReactNode }) {
 
       <meta
         property="og:title"
-        content="Everydle - 100 Wordles at a time"
+        content="Everydle - 40 Wordles at a time"
       />
       <meta
         property="og:description"
@@ -30,7 +30,7 @@ export default function CommonHead(props: { children?: React.ReactNode }) {
 
       <meta
         name="twitter:title"
-        content="Everydle - 100 Wordles at a time"
+        content="Everydle - 40 Wordles at a time"
       />
       <meta
         name="twitter:description"

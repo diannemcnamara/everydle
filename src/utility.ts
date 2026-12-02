@@ -22,31 +22,15 @@ export function getLetterColor(
   pos: number,
   gameAnswer: string,
 ): string {
-  const isCorrect = char === gameAnswer[pos];
-  const isInAnswer = gameAnswer.includes(char);
-  const isMisplaced =
-    isInAnswer &&
-    !isCorrect &&
-    !enteredWord.slice(0, pos).includes(char) && // entered word does NOT contain the character BEFORE this character's position
-    Array.from({ length: 5 }).filter(
-      // the character appears twice in the entered word and the second appearance of the character is in the correct position in the answer
-      (_, i) => enteredWord[i] === char && gameAnswer[i] === char,
-    ).length < 1;
-
-  if (isCorrect) return "green";
-  else if (isMisplaced) return "yellow";
-  else if (
-    isInAnswer &&
-    (!enteredWord.slice(0, pos).includes(char) || // entered word does NOT contain the character BEFORE this character's position
-      enteredWord.slice(pos, 5).includes(char)) && // entered word does NOT contain the character BEFORE this character's position OR entered word DOES contain the character AFTER this character's position
-    gameAnswer.replaceAll(
-      // character appears more than once in the answer
-      new RegExp(`[^${char}]`, "gi"),
-      "",
-    ).length > 1
-  )
-    return "yellow";
-  else return "neutral";
+  if (char === gameAnswer[pos]) return "green";
+  let remaining = 0;
+  for (let i = 0; i < gameAnswer.length; i++) {
+    if (gameAnswer[i] === char && enteredWord[i] !== char) remaining++;
+  }
+  for (let i = 0; i < pos; i++) {
+    if (enteredWord[i] === char && gameAnswer[i] !== char) remaining--;
+  }
+  return remaining > 0 ? "yellow" : "neutral";
 }
 
 /**

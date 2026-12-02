@@ -90,7 +90,7 @@ function GameTile(props: GameProps) {
         <>
           <div className="flex w-full items-end justify-between gap-1">
             {/* compact yellow letters */}
-            {Array.from({ length: 5 }).map((_, wordPosition) => (
+            {Array.from({ length: props.game.answer.length }).map((_, wordPosition) => (
               <div key={wordPosition}>
                 <div className="h-min" key={props.game.answer}>
                   {/* if there are yellow letters in this row, show them, 
@@ -133,7 +133,7 @@ function GameTile(props: GameProps) {
           <div className="flex gap-x-1">
             {props.game.solved ? (
               <>
-                {[...props.game.answer].slice(0, 5).map((char, k) => {
+                {[...props.game.answer].slice(0, props.game.answer.length).map((char, k) => {
                   return (
                     <Letter
                       key={k}
@@ -177,7 +177,7 @@ function GameTile(props: GameProps) {
                   greenLetters.add(j);
               }
 
-              if (greenLetters.size >= 5) {
+              if (greenLetters.size >= props.game.answer.length) {
                 solvedWordIndex = i + 1;
                 break;
               }
@@ -188,7 +188,7 @@ function GameTile(props: GameProps) {
                 {/* entered words rows */}
                 {props.guessedWords.slice(0, solvedWordIndex).map((word, j) => (
                   <div className="mb-1 flex gap-x-1" key={j}>
-                    {[...word].slice(0, 5).map((char, k) => {
+                    {[...word].slice(0, props.game.answer.length).map((char, k) => {
                       return (
                         <Letter
                           key={k}
@@ -240,7 +240,7 @@ function GameTile(props: GameProps) {
       >
         {!props.typeInKeyboard
           ? [...props.currentEnteredWord]
-              .slice(0, 5)
+              .slice(0, props.game.answer.length)
               .map((char, k) => (
                 <Letter
                   key={k}
@@ -259,8 +259,8 @@ function GameTile(props: GameProps) {
         props.guessedWords.length < 1
           ? Array.from({
               length: props.typeInKeyboard
-                ? 5
-                : 5 - props.currentEnteredWord.length,
+                ? props.game.answer.length
+                : Math.max(0, props.game.answer.length - props.currentEnteredWord.length),
             }).map((_, k) => (
               <Letter
                 key={k}
@@ -389,7 +389,7 @@ const GameGrid = React.memo(function Grid(props: GameGridProps) {
     <Masonry
       items={[...props.games].sort(moveSolvedToBottom)}
       columnGutter={25}
-      columnWidth={colWidth}
+      columnWidth={Math.round(colWidth * ((props.games[0]?.answer.length ?? 5) / 5))}
       overscanBy={2.5}
       className="focus:outline-none"
       render={({ data: game }) => (

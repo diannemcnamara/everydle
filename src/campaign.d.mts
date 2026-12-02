@@ -1,8 +1,8 @@
 import type { Game } from "./types";
 export type Campaign = { order: string[]; offset: number; guesses: string[] };
 export const ROUND_SIZE: number;
-export const SAVE_KEY: string;
-export function parseBank(text: string): string[];
+export function saveKey(length: number): string;
+export function parseBank(text: string, length?: number): string[];
 export function newCampaign(bank: string[], random?: () => number): Campaign;
 export function restoreCampaign(raw: string | null, bank: string[]): Campaign | null;
 export function roundAnswers(campaign: Campaign): string[];

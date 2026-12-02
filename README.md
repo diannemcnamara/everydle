@@ -1,25 +1,11 @@
-# Everydle 100
+# Everydle 40
 
-A fork of [Everydle](https://github.com/jakeo-dev/everydle), MIT licensed. Solve 100 simultaneous boards per round using all 14,855 unique words in the original guess bank. The campaign has 148 rounds of 100 and a final round of 55. Complete each round to unlock the next. The shuffled bank, round and guesses are stored in the browser. Guesses reset each round. The original cumulative green-letter rule and unlimited guesses are preserved. Rare words may appear.
+Forked from [JakeO's Everydle](https://github.com/jakeo-dev/everydle). Separate modes with 40 boards per round: 4 letters (5,595 words, 140 rounds, final 35), 5 letters (14,855 words, 372 rounds, final 15), 6 letters (18,195 words, 455 rounds, final 35). Each mode shuffles once and stores campaign progress independently. The previous 100-board save is left intact but is not migrated to the new 40-board campaign.
 
-## Local development
+## Dictionaries
 
-Use Node.js 22.
+Five-letter words are the original fork's `public/guesses.txt`. The 4/6-letter word banks are extracted from [Wordnik wordlist](https://github.com/wordnik/wordlist/blob/46e6215d0f90356afe9c8ba4be347e7e98cb425c/wordlist-20210729.txt) (MIT license, included in public/LICENSE-WORDNIK.txt). Collins was not used because redistribution rights were not verified. Rare and potentially offensive words may appear.
 
-```sh
-npm ci
-npm test
-npm run dev
-```
+## Build and deploy
 
-Visit http://localhost:3000/everydle/.
-
-## GitHub Pages
-
-In Settings → Pages, set Source to GitHub Actions, then run the Deploy Everydle workflow from Actions. The expected project URL is https://diannemcnamara.github.io/everydle/.
-
-## Existing domain
-
-Build with `npm ci`, `npm test`, and `npm run build`. Upload **the contents** of `out/` to the `everydle/` subdirectory of the existing website's web root (often `public_html/everydle/`). Preserve `_next/`, `play/` and all other files. Serve directory indexes; no Node.js server or database is needed. The default build base path is /everydle. For a dedicated domain root, set NEXT_PUBLIC_BASE_PATH to an empty string before building. The original Google font requires internet access at build time. Do not change the existing domain's DNS to host this subdirectory.
-
-Progress is browser-local, not synchronized across devices or domains.
+Use Node.js 22. Run `npm ci`, `npm test`, `npm audit --omit=dev`, and `npm run build`. Extract the contents of the static `out/` directory or the Actions artifact into the existing domain's `everydle/` document-root directory; do not upload source, node_modules, or change DNS. The site uses no server runtime or database. Verify the Apache headers and live game after deployment. The generated .htaccess disables indexing and uses a restrictive script CSP; inline style support is needed by the original interface. Existing parent-site security and hosting configuration remain outside this app's control.

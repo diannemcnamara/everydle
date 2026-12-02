@@ -24,7 +24,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 
 import { useRouter } from "next/router";
-import { ROUND_SIZE, SAVE_KEY, parseBank, newCampaign, restoreCampaign, roundAnswers, nextCampaign, roundGames } from "@/campaign.mjs";
+import { ROUND_SIZE, saveKey, parseBank, newCampaign, restoreCampaign, roundAnswers, nextCampaign, roundGames } from "@/campaign.mjs";
 import type { Campaign } from "@/campaign.mjs";
 
 import {
@@ -35,7 +35,8 @@ import {
 
 
 
-export default function Play() {
+export function Play({ wordLength = 5 }: { wordLength?: 4 | 5 | 6 }) {
+  const SAVE_KEY = saveKey(wordLength);
   const { basePath } = useRouter();
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [possibleGuesses, setPossibleGuesses] = useState<string[]>([]);
@@ -67,9 +68,9 @@ export default function Play() {
     let active = true;
     async function load() {
       try {
-        const response = await fetch(basePath + "/guesses.txt");
+        const response = await fetch(basePath + (wordLength === 5 ? "/guesses.txt" : `/words-${wordLength}.txt`));
         if (!response.ok) throw new Error("Word bank unavailable.");
-        const bank = parseBank(await response.text());
+        const bank = parseBank(await response.text(), wordLength);
         if (bank.length === 0) throw new Error("Empty word bank.");
         if (!active) return;
         let saved: string | null = null;
@@ -88,7 +89,7 @@ export default function Play() {
     }
     void load();
     return () => { active = false; };
-  }, [basePath]);
+  }, [basePath, wordLength, SAVE_KEY]);
 
   const [size, setSize] = useState<number>(2);
   const [typeInKeyboard, setTypeInKeyboard] = useState<boolean>(false);
@@ -123,14 +124,14 @@ export default function Play() {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (!dataLoaded || roundComplete || event.ctrlKey || event.metaKey || event.altKey || (event.target instanceof HTMLElement && (["INPUT","TEXTAREA"].includes(event.target.tagName) || (event.target.tagName === "BUTTON" && event.key === "Enter")))) return;
+      if (!dataLoaded || roundComplete || event.ctrlKey || event.metaKey || event.altKey || (event.target instanceof HTMLElement && (["INPUT","TEXTAREA","SELECT"].includes(event.target.tagName) || (event.target.tagName === "BUTTON" && event.key === "Enter")))) return;
       if (event.key.length === 1 && event.key.match(/[a-zA-Z]/)) {
         localStorage.setItem("everydle100:tooltipSeen", "true");
         setTooltipSeen(true);
 
         if (guessedWords.length < MAX_GUESSES) {
           setCurrentEnteredWord((prev) => {
-            if (prev.length < 5) {
+            if (prev.length < wordLength) {
               return (prev + event.key).toUpperCase();
             }
             return prev;
@@ -155,8 +156,8 @@ export default function Play() {
 
   function handleEnterPress(word: string) {
     if (!campaign || roundComplete) return;
-    if (word.length !== 5) {
-      createAlert("Entered word must be five letters long", "red", "short");
+    if (word.length !== wordLength) {
+      createAlert(`Entered word must be ${wordLength} letters long`, "red", "short");
       return;
     }
     if (!possibleGuesses.includes(word)) {
@@ -612,6 +613,7 @@ export default function Play() {
           </h1>
         </div>
 
+        <div className="mx-auto mb-4 flex justify-center"><label className="flex items-center gap-2 text-sm font-medium">Word length <select aria-label="Word length" value={wordLength} onChange={event => { const value = event.target.value; if (["4", "5", "6"].includes(value)) window.location.assign(`${basePath}/${value}/`); }} className="rounded-md border border-neutral-400 bg-white px-3 py-2 text-neutral-900 dark:bg-neutral-800 dark:text-white"><option value="4">4-letter Everydle</option><option value="5">5-letter Everydle</option><option value="6">6-letter Everydle</option></select></label></div>
         <div className="mx-auto mb-6 max-w-md rounded-lg bg-neutral-100/60 px-4 py-3 text-center dark:bg-neutral-800/60">
           <p className="font-semibold">Round {roundNumber} of {totalRounds || "…"} · {games.length} boards</p>
           <p className="mt-1 text-sm">{totalSolved.toLocaleString()} of {possibleGuesses.length.toLocaleString()} words solved overall</p>
@@ -620,7 +622,7 @@ export default function Play() {
           {roundComplete && !campaignComplete && <button onClick={advanceRound} className="mt-3 rounded-lg bg-neutral-900 px-5 py-2 font-medium text-white dark:bg-neutral-100 dark:text-black">Next round</button>}
         </div>
         <GameGrid
-          key={`${campaign?.order[0] ?? "loading"}:${campaign?.offset ?? 0}`}
+          key={`${wordLength}:${campaign?.order[0] ?? "loading"}:${campaign?.offset ?? 0}`}
           games={games}
           answers={answers}
           guessedWords={guessedWords}
@@ -665,7 +667,7 @@ export default function Play() {
                         setTooltipSeen(true);
 
                         setCurrentEnteredWord((prev) => {
-                          if (prev.length < 5) {
+                          if (prev.length < wordLength) {
                             return prev + letter;
                           }
                           return prev;
@@ -687,7 +689,7 @@ export default function Play() {
                         setTooltipSeen(true);
 
                         setCurrentEnteredWord((prev) => {
-                          if (prev.length < 5) {
+                          if (prev.length < wordLength) {
                             return prev + letter;
                           }
                           return prev;
@@ -711,7 +713,7 @@ export default function Play() {
                         setTooltipSeen(true);
 
                         setCurrentEnteredWord((prev) => {
-                          if (prev.length < 5) {
+                          if (prev.length < wordLength) {
                             return prev + letter;
                           }
                           return prev;
@@ -776,3 +778,5 @@ export default function Play() {
     </>
   );
 }
+
+export default function DefaultPlay() { return <Play wordLength={5} />; }
