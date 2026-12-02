@@ -19,6 +19,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # The legacy lock is audited before publication. Upgrade to the security
+      # patch release recommended by the audit, then resolve remaining fixes.
+      - run: npm install --package-lock-only --ignore-scripts --save-exact next@15.5.29
+      - run: npm audit fix --package-lock-only --ignore-scripts
       - run: npm ci
       - run: npm test
       - run: npm audit --omit=dev --audit-level=high
