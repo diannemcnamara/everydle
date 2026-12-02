@@ -22,6 +22,10 @@ jobs:
       # The audit recommended upgrading Next.js to the patched 16.x release.
       - run: npm install --package-lock-only --ignore-scripts --save-exact next@16.5.0
       - run: npm install --package-lock-only --ignore-scripts --save-dev --save-exact eslint-config-next@16.5.0
+      # Tailwind's legacy oxide dependency restricts tar to 7.x.
+      # Override the transitive range to a version outside the audited advisory.
+      - run: npm pkg set 'overrides.tar=^8.0.2'
+      - run: npm install --package-lock-only --ignore-scripts
       - run: npm audit fix --package-lock-only --ignore-scripts --audit-level=none
       - run: npm ci
       - run: npm test
