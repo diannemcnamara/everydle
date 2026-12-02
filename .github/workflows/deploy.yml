@@ -19,13 +19,26 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      # The legacy lock is audited before publication. Upgrade to the security
-      # patch release recommended by the audit, then resolve remaining fixes.
-      - run: npm install --package-lock-only --ignore-scripts --save-exact next@15.5.29
-      - run: npm audit fix --package-lock-only --ignore-scripts
+      # The audit recommended upgrading Next.js to the patched 16.x release.
+      - run: npm install --package-lock-only --ignore-scripts --save-exact next@16.5.0
+      - run: npm install --package-lock-only --ignore-scripts --save-dev --save-exact eslint-config-next@16.5.0
+      - run: npm audit fix --package-lock-only --ignore-scripts --audit-level=none
       - run: npm ci
       - run: npm test
-      - run: npm audit --omit=dev --audit-level=high
+      - name: Capture dependency audit reports
+        run: |
+          mkdir -p audit
+          npm audit --json > audit/all-dependencies.json || test "$?" -eq 1
+          npm audit --omit=dev --json > audit/production-dependencies.json || test "$?" -eq 1
+          cp package.json package-lock.json audit/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dependency-audit
+          path: audit/
+      - name: Enforce security audit
+        run: |
+          npm audit --audit-level=high
+          npm audit --omit=dev --audit-level=high
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
